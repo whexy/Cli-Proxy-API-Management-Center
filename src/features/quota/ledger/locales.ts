@@ -16,8 +16,8 @@ export const QUOTA_LEDGER_LOCALES: Record<Language, LedgerStrings> = {
     show_windows: 'Show',
     hide_windows: 'Hide',
     load_quota: 'Load quota',
-    retry: 'Retry',
     disabled: 'Disabled',
+    refresh_all: 'Refresh all quotas',
   },
   'zh-CN': {
     view_label: '视图',
@@ -30,8 +30,8 @@ export const QUOTA_LEDGER_LOCALES: Record<Language, LedgerStrings> = {
     show_windows: '展开',
     hide_windows: '收起',
     load_quota: '加载额度',
-    retry: '重试',
     disabled: '已停用',
+    refresh_all: '刷新全部额度',
   },
   'zh-TW': {
     view_label: '檢視',
@@ -44,8 +44,8 @@ export const QUOTA_LEDGER_LOCALES: Record<Language, LedgerStrings> = {
     show_windows: '展開',
     hide_windows: '收合',
     load_quota: '載入配額',
-    retry: '重試',
     disabled: '已停用',
+    refresh_all: '重新整理全部配額',
   },
   ru: {
     view_label: 'Вид',
@@ -61,8 +61,8 @@ export const QUOTA_LEDGER_LOCALES: Record<Language, LedgerStrings> = {
     show_windows: 'Показать',
     hide_windows: 'Скрыть',
     load_quota: 'Загрузить квоту',
-    retry: 'Повторить',
     disabled: 'Отключено',
+    refresh_all: 'Обновить все квоты',
   },
   vi: {
     view_label: 'Chế độ xem',
@@ -75,8 +75,8 @@ export const QUOTA_LEDGER_LOCALES: Record<Language, LedgerStrings> = {
     show_windows: 'Hiện',
     hide_windows: 'Ẩn',
     load_quota: 'Tải quota',
-    retry: 'Thử lại',
     disabled: 'Đã tắt',
+    refresh_all: 'Làm mới mọi quota',
   },
   ko: {
     view_label: '보기',
@@ -89,7 +89,7 @@ export const QUOTA_LEDGER_LOCALES: Record<Language, LedgerStrings> = {
     show_windows: '표시',
     hide_windows: '숨기기',
     load_quota: '할당량 불러오기',
-    retry: '다시 시도',
     disabled: '비활성화됨',
+    refresh_all: '모든 할당량 새로 고침',
   },
 };
