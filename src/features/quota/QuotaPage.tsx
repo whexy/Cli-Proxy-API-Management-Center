@@ -2,8 +2,8 @@
  * 额度查询页：提供商 tabs + 统一卡网格。
  *
  * 保留的行为契约（重设计不改）：
- * - 现有提供商保持点击加载；Devin 首次可见时主动查询一次，不轮询；
- * - cacheGeneration 会话隔离 + request-id 去重（见 useQuotaBatchLoader）；
+ * - 打开页面即刷新全部凭证额度，此后每分钟刷新一次（见 ledger/useQuotaAutoRefresh）；
+ * - cacheGeneration 会话隔离，同一时刻只跑一轮刷新（见 ledger/useQuotaAutoRefresh）；
  * - 文件列表变化后按 provider 剪枝额度缓存（已删文件不残留）；
  * - useHeaderRefresh 单槽位：本页唯一注册者，全局刷新 = 重取文件列表。
  */
@@ -57,16 +57,14 @@ import {
   countCodexCreditOverageKeys,
 } from './providers/codex/creditOverage';
 import type { QuotaProviderType } from './providers/types';
-import { useDevinQuotaAutoLoad } from './providers/devin/useDevinQuotaAutoLoad';
 import { useQuotaActions } from './hooks/useQuotaActions';
-import { useQuotaBatchLoader } from './hooks/useQuotaBatchLoader';
 import { readQuotaUiState, writeQuotaUiState } from './uiState';
 import {
   QuotaLedger,
   QuotaLedgerSkeleton,
   QuotaViewSelect,
   ShowEmailsToggle,
-  useChunkedQuotaLoad,
+  useQuotaAutoRefresh,
   useQuotaViewPreferences,
 } from './ledger';
 import styles from './QuotaPage.module.scss';
@@ -196,7 +194,7 @@ export function QuotaPage() {
   /* ---------- 归类 / 过滤 / 排序 / 分页 ---------- */
 
   // 只在「最快恢复优先」下订阅分钟时钟。默认序下不门控的话，pageItems 每分钟
-  // 换一次身份，会反复空转下面那个「刷新本页额度」的 loading 下降沿 effect。
+  // 换一次身份，会反复空转下面那个「刷新全部」的 loading 下降沿 effect。
   const tick = useNow(sortMode !== 'default');
   const sortNow = sortMode === 'default' ? 0 : tick;
 
@@ -233,8 +231,6 @@ export function QuotaPage() {
     () => paginate(sortedEntries, page, QUOTA_PAGE_SIZE),
     [sortedEntries, page]
   );
-  // The ledger lists every filtered credential; the cards view shows one page.
-  const visible = view === 'ledger' ? sortedEntries : pageItems;
 
   const handleTabChange = useCallback((next: string) => {
     setTab(next as QuotaTabId);
@@ -301,15 +297,17 @@ export function QuotaPage() {
 
   /* ---------- 加载与操作 ---------- */
 
-  const { batchLoading, loadQuota } = useQuotaBatchLoader();
-  const loadVisible = useChunkedQuotaLoad(loadQuota);
+  const { refreshing: quotaRefreshing, refreshAll: refreshAllQuota } = useQuotaAutoRefresh(
+    entries,
+    !disableControls && !loading && !error && filesGeneration === sessionGeneration
+  );
   const { resettingQuotaName, refreshQuota, resetQuota } = useQuotaActions(disableControls);
 
   const pendingRefreshRef = useRef<number | null>(null);
   const prevLoadingRef = useRef(loading);
 
-  // 刷新本页额度：先重取文件列表，待其落定（loading 下降沿）再批量拉当前页额度
-  const handleRefreshPage = useCallback(() => {
+  // 刷新全部：先重取文件列表，待其落定（loading 下降沿）再刷新全部凭证额度
+  const handleRefreshAll = useCallback(() => {
     if (disableControls) return;
     pendingRefreshRef.current = sessionGeneration;
     void loadFiles();
@@ -337,19 +335,17 @@ export function QuotaPage() {
         disableControls
       )
     ) {
-      void loadVisible(visible);
+      void refreshAllQuota(entries);
     }
-  }, [disableControls, error, filesGeneration, loading, loadVisible, visible, sessionGeneration]);
-
-  useDevinQuotaAutoLoad(
-    visible,
-    disableControls ||
-      loading ||
-      batchLoading ||
-      Boolean(error) ||
-      filesGeneration !== sessionGeneration,
-    loadQuota
-  );
+  }, [
+    disableControls,
+    entries,
+    error,
+    filesGeneration,
+    loading,
+    refreshAllQuota,
+    sessionGeneration,
+  ]);
 
   const canUseActions = !disableControls && !loading && filesGeneration === sessionGeneration;
 
@@ -406,9 +402,9 @@ export function QuotaPage() {
         totalCount={entries.length}
         loadedCount={loadedCount}
         attentionCount={attentionCount}
-        refreshing={loading || batchLoading}
+        refreshing={loading || quotaRefreshing}
         disableControls={disableControls}
-        onRefreshPage={handleRefreshPage}
+        onRefreshAll={handleRefreshAll}
         extraActions={
           view === 'ledger' && <ShowEmailsToggle pressed={showEmails} onChange={setShowEmails} />
         }
